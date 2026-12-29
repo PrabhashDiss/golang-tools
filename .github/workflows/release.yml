@@ -1,0 +1,24 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache-dependency-path: gopls/go.sum
+      - run: CGO_ENABLED=0 go build -C gopls -trimpath -o "$PWD/dist/gopls" .
+      - run: tar -czf gopls-linux-x86_64.tar.gz -C dist gopls
+      - run: gh release create "v0.0.$GITHUB_RUN_NUMBER" gopls-linux-x86_64.tar.gz --target "$GITHUB_SHA" --title "v0.0.$GITHUB_RUN_NUMBER" --notes "Built from $GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
